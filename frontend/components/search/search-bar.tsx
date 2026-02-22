@@ -210,7 +210,12 @@ export function SearchBar({
           className={cn(
             "absolute top-full left-0 right-0 mt-2",
             "max-h-[300px] overflow-y-auto",
-            "bg-background border rounded-lg shadow-lg",
+            // Enhanced visibility: solid background + stronger border + prominent shadow
+            "bg-white dark:bg-slate-800",
+            "border-2 border-border",
+            "shadow-2xl",
+            "backdrop-blur-sm ring-1 ring-black/5",
+            "rounded-lg",
             "max-w-full w-full", // Prevent horizontal overflow on mobile
             "z-50 p-2"
           )}

@@ -28,7 +28,9 @@ interface LevelTabsProps {
 // Get active tab styles from centralized design system
 function getTabActiveClasses(level: ComplexityLevel): string {
   const classes = getActiveTabClasses(level);
-  return `data-[state=active]:${classes.replace(/\s+/g, ' data-[state=active]:')}`;
+  // Split on spaces and prefix each class with data-[state=active]:
+  const classArray = classes.split(/\s+/).filter(Boolean);
+  return classArray.map(cls => `data-[state=active]:${cls}`).join(' ');
 }
 
 export function LevelTabs({
