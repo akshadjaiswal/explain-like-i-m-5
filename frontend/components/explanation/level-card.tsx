@@ -13,7 +13,8 @@ import { StreamingText } from "./streaming-text";
 import { LEVEL_DESCRIPTIONS, LAYOUT } from "@/lib/constants";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw, Sparkles, Home, AlertCircle } from "lucide-react";
+import Link from "next/link";
 
 interface LevelCardProps {
   level: ComplexityLevel;
@@ -44,6 +45,45 @@ const RETRY_MESSAGES = {
     icon: RefreshCw,
   },
 };
+
+// Helper to get error type and suggestion
+function getErrorTypeAndSuggestion(error: string): { type: string; suggestion: string } {
+  const lowerError = error.toLowerCase();
+
+  if (lowerError.includes('network') || lowerError.includes('fetch') || lowerError.includes('connection')) {
+    return {
+      type: 'Network Error',
+      suggestion: 'Check your internet connection and try again.'
+    };
+  }
+
+  if (lowerError.includes('timeout') || lowerError.includes('timed out')) {
+    return {
+      type: 'Timeout',
+      suggestion: 'The topic might be too complex. Try a simpler or shorter query.'
+    };
+  }
+
+  if (lowerError.includes('429') || lowerError.includes('rate limit')) {
+    return {
+      type: 'Too Many Requests',
+      suggestion: 'Please wait 30 seconds before trying again.'
+    };
+  }
+
+  if (lowerError.includes('500') || lowerError.includes('503') || lowerError.includes('server')) {
+    return {
+      type: 'Server Error',
+      suggestion: 'Our service is temporarily down. Please try again in a few minutes.'
+    };
+  }
+
+  // Default
+  return {
+    type: 'Error',
+    suggestion: 'Try again or search for a different topic.'
+  };
+}
 
 export function LevelCard({
   level,
@@ -158,30 +198,63 @@ export function LevelCard({
             </div>
           )}
 
-          {/* Error State - Show retry button with error message */}
-          {showErrorState && onRetry && (
-            <div className="flex flex-col items-center justify-center h-full text-center px-6 animate-in fade-in duration-300">
-              <div className="text-6xl mb-4 animate-bounce">{retryState.emoji}</div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                {retryState.title}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-2 max-w-xs">
-                {retryState.message}
-              </p>
-              {error && (
-                <p className="text-xs text-destructive mb-6 max-w-xs font-mono bg-destructive/10 px-3 py-2 rounded">
-                  {error}
-                </p>
-              )}
-              <button
-                onClick={onRetry}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
-              >
-                <RetryIcon className="w-4 h-4" />
-                {retryState.button}
-              </button>
-            </div>
-          )}
+          {/* Error State - Show retry button with contextual error message */}
+          {showErrorState && onRetry && (() => {
+            const { type: errorType, suggestion } = getErrorTypeAndSuggestion(error || '');
+            return (
+              <div className="flex flex-col items-center justify-center h-full text-center px-6 animate-in fade-in duration-300 space-y-4">
+                <div className="text-6xl mb-2 animate-bounce">{retryState.emoji}</div>
+
+                <div className="space-y-2 max-w-sm">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {retryState.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {retryState.message}
+                  </p>
+                </div>
+
+                {/* Error type and details */}
+                {error && (
+                  <div className="w-full max-w-sm space-y-2">
+                    <div className="flex items-center gap-2 justify-center text-destructive">
+                      <AlertCircle className="w-4 h-4" />
+                      <p className="text-sm font-semibold">{errorType}</p>
+                    </div>
+                    <p className="text-xs text-destructive font-mono bg-destructive/10 px-3 py-2 rounded">
+                      {error}
+                    </p>
+                  </div>
+                )}
+
+                {/* Helpful suggestion */}
+                <div className="w-full max-w-sm bg-muted/50 px-4 py-3 rounded-lg">
+                  <p className="text-xs text-muted-foreground font-medium">
+                    💡 {suggestion}
+                  </p>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex flex-col sm:flex-row gap-2 w-full max-w-sm">
+                  <button
+                    onClick={onRetry}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
+                  >
+                    <RetryIcon className="w-4 h-4" />
+                    {retryState.button}
+                  </button>
+
+                  <Link
+                    href="/"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-background border border-border text-foreground rounded-lg font-medium hover:bg-accent transition-all hover:scale-105 active:scale-95"
+                  >
+                    <Home className="w-4 h-4" />
+                    Try Different Topic
+                  </Link>
+                </div>
+              </div>
+            );
+          })()}
         </ScrollArea>
       </CardContent>
     </Card>

@@ -10,6 +10,7 @@ import { ComplexityLevel } from "@/types";
 import { COMPLEXITY_LEVELS, LEVEL_LABELS, ANIMATION } from "@/lib/constants";
 import { LevelCard } from "./level-card";
 import { SwipeableTabs } from "./swipeable-tabs";
+import { SwipeHint } from "./swipe-hint";
 import { cn } from "@/lib/utils";
 import { getActiveTabClasses, getFocusClasses } from "@/lib/design-system/utils";
 
@@ -84,7 +85,10 @@ export function LevelTabs({
       </TabsList>
 
       {/* Mobile: Single swipeable card */}
-      <div className="sm:hidden mt-4 md:mt-6">
+      <div className="sm:hidden mt-4 md:mt-6 relative">
+        {/* Swipe hint - shows on first visit only */}
+        <SwipeHint />
+
         <SwipeableTabs currentLevel={activeLevel} onLevelChange={setActiveLevel}>
           <LevelCard
             level={activeLevel}

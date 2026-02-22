@@ -8,6 +8,7 @@
 import { motion, PanInfo } from 'framer-motion'
 import { ComplexityLevel } from '@/types'
 import { COMPLEXITY_LEVELS } from '@/lib/constants'
+import { haptics } from '@/lib/utils/haptics'
 
 interface SwipeableTabsProps {
   currentLevel: ComplexityLevel
@@ -29,9 +30,11 @@ export function SwipeableTabs({
 
     if (info.offset.x > SWIPE_THRESHOLD && currentIndex > 0) {
       // Swipe right - go to previous tab
+      haptics.impact() // Haptic feedback on successful swipe
       onLevelChange(levels[currentIndex - 1])
     } else if (info.offset.x < -SWIPE_THRESHOLD && currentIndex < levels.length - 1) {
       // Swipe left - go to next tab
+      haptics.impact() // Haptic feedback on successful swipe
       onLevelChange(levels[currentIndex + 1])
     }
   }

@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useRecentSearches } from "@/lib/hooks/use-recent-searches";
 import { toast } from "sonner";
+import { haptics } from "@/lib/utils/haptics";
 
 interface SearchBarProps {
   placeholder?: string;
@@ -97,6 +98,7 @@ export function SearchBar({
   };
 
   const handleSuggestionClick = (title: string) => {
+    haptics.selection() // Haptic feedback on selection
     setQuery(title);
     handleSearch(title);
   };
@@ -111,12 +113,14 @@ export function SearchBar({
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
+        haptics.light() // Subtle haptic on navigation
         setHighlightedIndex(prev =>
           prev < allSuggestions.length - 1 ? prev + 1 : 0
         );
         break;
       case 'ArrowUp':
         e.preventDefault();
+        haptics.light() // Subtle haptic on navigation
         setHighlightedIndex(prev =>
           prev > 0 ? prev - 1 : allSuggestions.length - 1
         );
@@ -176,7 +180,11 @@ export function SearchBar({
             }}
             autoFocus={autoFocus}
             disabled={isSearching}
-            className="pl-10 font-sans"
+            className={cn(
+              "pl-10 font-sans max-w-full w-full",
+              // Loading state: border glow with pulse animation
+              isLoading && "ring-2 ring-primary/30 animate-pulse"
+            )}
             role="combobox"
             aria-expanded={showSuggestions}
             aria-controls="search-suggestions"

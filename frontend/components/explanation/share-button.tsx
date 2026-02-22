@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { Share2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { haptics } from '@/lib/utils/haptics'
 
 interface ShareButtonProps {
   slug: string
@@ -25,7 +26,8 @@ export function ShareButton({ slug, title }: ShareButtonProps) {
     if (navigator.share) {
       try {
         await navigator.share({ title, url })
-        // Success toast after native share
+        // Success toast + haptic after native share
+        haptics.success()
         toast.success('Shared successfully!', {
           description: 'Link shared via native share',
           duration: 3000,
@@ -47,7 +49,8 @@ export function ShareButton({ slug, title }: ShareButtonProps) {
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
 
-        // Success toast for clipboard copy
+        // Success toast + haptic for clipboard copy
+        haptics.success()
         toast.success('Link copied!', {
           description: 'Share link copied to clipboard',
           duration: 3000,

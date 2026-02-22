@@ -22,15 +22,15 @@ interface StreamingTextProps {
 
 // Custom components for markdown elements with compact Tailwind styling
 const markdownComponents: Components = {
-  // Headers - compact sizing
+  // Headers - enhanced sizing for better hierarchy
   h1: ({ node, ...props }) => (
-    <h1 className="text-lg md:text-xl font-bold mb-2 mt-3 text-foreground" {...props} />
+    <h1 className="text-xl md:text-2xl lg:text-3xl font-bold mb-2 mt-3 text-foreground" {...props} />
   ),
   h2: ({ node, ...props }) => (
-    <h2 className="text-base md:text-lg font-bold mb-1.5 mt-3 text-foreground" {...props} />
+    <h2 className="text-lg md:text-xl lg:text-2xl font-bold mb-1.5 mt-3 text-foreground" {...props} />
   ),
   h3: ({ node, ...props }) => (
-    <h3 className="text-sm md:text-base font-semibold mb-1.5 mt-2.5 text-foreground" {...props} />
+    <h3 className="text-base md:text-lg font-semibold mb-1.5 mt-2.5 text-foreground" {...props} />
   ),
   h4: ({ node, ...props }) => (
     <h4 className="text-sm font-semibold mb-1 mt-2 text-foreground" {...props} />

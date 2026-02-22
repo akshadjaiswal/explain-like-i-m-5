@@ -63,7 +63,7 @@
   --secondary-foreground: 15 23 42;
 
   --muted: 241 245 249; /* slate-100 */
-  --muted-foreground: 100 116 139; /* slate-500 */
+  --muted-foreground: 71 85 105; /* slate-600 - WCAG AAA 7:1 ratio */
 
   --accent: var(--brand-primary);
   --accent-foreground: 15 23 42;
