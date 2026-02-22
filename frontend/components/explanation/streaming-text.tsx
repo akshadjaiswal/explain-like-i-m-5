@@ -10,12 +10,14 @@ import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
+import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
 
 interface StreamingTextProps {
   text: string;
   isStreaming: boolean;
   className?: string;
   startDelay?: number; // Delay in ms before starting animation (for staggered effect)
+  skipAnimation?: boolean; // Skip animation for cached content (instant display)
 }
 
 // Custom components for markdown elements with compact Tailwind styling
@@ -153,11 +155,13 @@ export function StreamingText({
   isStreaming,
   className,
   startDelay = 0,
+  skipAnimation = false,
 }: StreamingTextProps) {
   const [displayedText, setDisplayedText] = useState("");
   const [isAnimating, setIsAnimating] = useState(false);
   const [hasStarted, setHasStarted] = useState(startDelay === 0);
   const displayedTextRef = useRef(displayedText);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     displayedTextRef.current = displayedText;
@@ -177,6 +181,13 @@ export function StreamingText({
   useEffect(() => {
     // Don't start animation until delay has passed
     if (!hasStarted) {
+      return;
+    }
+
+    // Skip animation if requested (for cached content or accessibility)
+    if (skipAnimation || prefersReducedMotion) {
+      setDisplayedText(text);
+      setIsAnimating(false);
       return;
     }
 
@@ -239,7 +250,7 @@ export function StreamingText({
     });
 
     return () => window.cancelAnimationFrame(frameId);
-  }, [text, isStreaming, hasStarted]);
+  }, [text, isStreaming, hasStarted, skipAnimation]);
 
   return (
     <div className={cn("relative text-sm", className)}>

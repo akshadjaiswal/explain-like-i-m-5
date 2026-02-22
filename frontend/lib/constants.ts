@@ -75,3 +75,56 @@ export const UI_CONFIG = {
   RECENT_TOPICS_LIMIT: 5,
   SEARCH_DEBOUNCE_MS: 300,
 } as const;
+
+// Typography scale
+export const TYPOGRAPHY = {
+  display: { size: 'text-6xl', weight: 'font-bold', leading: 'leading-tight' },
+  h1: { size: 'text-4xl lg:text-5xl', weight: 'font-bold', leading: 'leading-tight' },
+  h2: { size: 'text-3xl lg:text-4xl', weight: 'font-bold', leading: 'leading-snug' },
+  h3: { size: 'text-2xl lg:text-3xl', weight: 'font-semibold', leading: 'leading-snug' },
+  body: { size: 'text-base', weight: 'font-normal', leading: 'leading-relaxed' },
+  small: { size: 'text-sm', weight: 'font-normal', leading: 'leading-normal' },
+} as const;
+
+// Spacing scale
+export const SPACING = {
+  section: { mobile: 'py-8 px-4', desktop: 'py-16 px-6' },
+  card: { mobile: 'p-4', desktop: 'p-6' },
+  gap: { small: 'gap-2', medium: 'gap-4', large: 'gap-6' },
+} as const;
+
+// Animation timings
+export const ANIMATION = {
+  duration: {
+    instant: 0,
+    fast: 150,
+    normal: 300,
+    slow: 500,
+  },
+  stagger: {
+    beginner: 0,
+    intermediate: 200,
+    advanced: 400,
+    expert: 600,
+  },
+  typewriter: {
+    fastChunk: 16,
+    normalChunk: 24,
+    slowChunk: 32,
+  },
+} as const;
+
+// Layout
+export const LAYOUT = {
+  scrollAreaHeight: {
+    mobile: 'h-[300px]',
+    tablet: 'sm:h-[350px]',
+    desktop: 'md:h-[400px]',
+    full: 'h-[300px] sm:h-[350px] md:h-[400px]',
+  },
+  containerMaxWidth: {
+    small: 'max-w-4xl',
+    medium: 'max-w-6xl',
+    large: 'max-w-7xl',
+  },
+} as const;

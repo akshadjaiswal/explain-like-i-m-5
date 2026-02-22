@@ -10,7 +10,7 @@ import { ComplexityLevel } from "@/types";
 import { ComplexityBadge } from "./complexity-badge";
 import { CacheIndicator } from "./cache-indicator";
 import { StreamingText } from "./streaming-text";
-import { LEVEL_DESCRIPTIONS } from "@/lib/constants";
+import { LEVEL_DESCRIPTIONS, LAYOUT } from "@/lib/constants";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { RefreshCw, Sparkles } from "lucide-react";
@@ -83,7 +83,8 @@ export function LevelCard({
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        <ScrollArea className="h-[300px] sm:h-[350px] md:h-[400px] pr-2 md:pr-4">
+        <ScrollArea className={cn(LAYOUT.scrollAreaHeight.full, "pr-2 md:pr-4")}>
+
           {/* Loading State */}
           {showLoadingState && (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-4 animate-in fade-in duration-300">
@@ -131,6 +132,7 @@ export function LevelCard({
                 text={content}
                 isStreaming={false}
                 startDelay={startDelay}
+                skipAnimation={cached} // Skip animation for cached content (instant display!)
                 className="text-foreground"
               />
             </div>

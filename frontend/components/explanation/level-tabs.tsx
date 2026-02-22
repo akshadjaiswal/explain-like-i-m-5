@@ -6,9 +6,10 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ComplexityLevel } from "@/types";
-import { COMPLEXITY_LEVELS, LEVEL_LABELS } from "@/lib/constants";
+import { COMPLEXITY_LEVELS, LEVEL_LABELS, ANIMATION } from "@/lib/constants";
 import { LevelCard } from "./level-card";
 import { cn } from "@/lib/utils";
+import { getActiveTabClasses } from "@/lib/design-system/utils";
 
 interface LevelTabsProps {
   explanations: Record<ComplexityLevel, string>;
@@ -21,23 +22,11 @@ interface LevelTabsProps {
   levelErrors?: Record<ComplexityLevel, string | null>;
 }
 
-const tabStyles: Record<ComplexityLevel, string> = {
-  beginner: "data-[state=active]:bg-teal-500/10 data-[state=active]:text-teal-700 dark:data-[state=active]:text-teal-400",
-  intermediate:
-    "data-[state=active]:bg-amber-500/10 data-[state=active]:text-amber-700 dark:data-[state=active]:text-amber-400",
-  advanced:
-    "data-[state=active]:bg-blue-500/10 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-400",
-  expert:
-    "data-[state=active]:bg-rose-500/10 data-[state=active]:text-rose-700 dark:data-[state=active]:text-rose-400",
-};
-
-// Stagger delays for each level (in ms) to create progressive reveal effect
-const LEVEL_DELAYS: Record<ComplexityLevel, number> = {
-  beginner: 0,          // Start immediately
-  intermediate: 200,    // 200ms delay
-  advanced: 400,        // 400ms delay
-  expert: 600,          // 600ms delay
-};
+// Get active tab styles from centralized design system
+function getTabActiveClasses(level: ComplexityLevel): string {
+  const classes = getActiveTabClasses(level);
+  return `data-[state=active]:${classes.replace(/\s+/g, ' data-[state=active]:')}`;
+}
 
 export function LevelTabs({
   explanations,
@@ -66,7 +55,7 @@ export function LevelTabs({
               "font-medium",
               "transition-all duration-200",
               "active:scale-95",
-              tabStyles[level]
+              getTabActiveClasses(level)
             )}
           >
             {LEVEL_LABELS[level]}
@@ -81,7 +70,7 @@ export function LevelTabs({
             content={explanations[level] || ""}
             cached={cachedStates[level] || false}
             isLoading={isLoading}
-            startDelay={LEVEL_DELAYS[level]}
+            startDelay={ANIMATION.stagger[level]}
             error={levelErrors[level] || null}
             isRetrying={retryingLevels[level] || false}
             onRetry={onRetryLevel ? () => onRetryLevel(level) : undefined}

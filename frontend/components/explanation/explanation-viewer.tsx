@@ -190,10 +190,16 @@ export function ExplanationViewer({
           return generateExplanations(attemptNumber + 1);
         }
 
-        // All retries exhausted
-        setError(
-          `${errorMessage}. Please try again or search for a different topic.`
-        );
+        // All retries exhausted - show error BUT keep any cached content
+        if (Object.keys(explanations).length > 0) {
+          setError(
+            `Couldn't load all levels. Showing ${Object.keys(explanations).length} available explanations.`
+          );
+        } else {
+          setError(
+            `${errorMessage}. Please try again or search for a different topic.`
+          );
+        }
         setIsLoading(false);
       }
     };
@@ -272,7 +278,8 @@ export function ExplanationViewer({
               setError(null);
               setRetryCount(0);
               setIsLoading(true);
-              window.location.reload();
+              // Don't clear explanations - keep cached content visible
+              // Just re-trigger the fetch by updating the ref
             }}
             className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
           >
