@@ -8,11 +8,12 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, Clock } from "lucide-react";
 import { createSlug } from "@/lib/utils/slugify";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useRecentSearches } from "@/lib/hooks/use-recent-searches";
 
 interface SearchBarProps {
   placeholder?: string;
@@ -30,7 +31,9 @@ export function SearchBar({
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { recent, addSearch } = useRecentSearches();
 
   // Debounce the search query to avoid firing on every keystroke
   useEffect(() => {
@@ -55,6 +58,9 @@ export function SearchBar({
   const handleSearch = (searchTerm: string) => {
     if (!searchTerm.trim()) return;
 
+    // Save to recent searches
+    addSearch(searchTerm);
+
     // Immediate visual feedback
     setIsSearching(true);
     setShowSuggestions(false);
@@ -78,13 +84,53 @@ export function SearchBar({
     handleSearch(title);
   };
 
+  // Keyboard navigation handler
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!showSuggestions) return;
+
+    const allSuggestions = [...(query.length === 0 ? recent.slice(0, 5) : []), ...(suggestions || [])];
+    if (allSuggestions.length === 0) return;
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setHighlightedIndex(prev =>
+          prev < allSuggestions.length - 1 ? prev + 1 : 0
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setHighlightedIndex(prev =>
+          prev > 0 ? prev - 1 : allSuggestions.length - 1
+        );
+        break;
+      case 'Enter':
+        if (highlightedIndex >= 0 && highlightedIndex < allSuggestions.length) {
+          e.preventDefault();
+          const selected = allSuggestions[highlightedIndex];
+          const title = typeof selected === 'string' ? selected : selected.title;
+          handleSuggestionClick(title);
+        }
+        break;
+      case 'Escape':
+        e.preventDefault();
+        setShowSuggestions(false);
+        setHighlightedIndex(-1);
+        break;
+    }
+  };
+
   useEffect(() => {
     if (debouncedQuery.trim().length >= 2 && suggestions && suggestions.length > 0) {
       setShowSuggestions(true);
+      setHighlightedIndex(-1); // Reset highlight when suggestions change
+    } else if (debouncedQuery.trim().length === 0 && recent.length > 0) {
+      // Show recent searches when input is empty and focused
+      setShowSuggestions(false); // Will be shown on focus
     } else {
       setShowSuggestions(false);
     }
-  }, [debouncedQuery, suggestions]);
+  }, [debouncedQuery, suggestions, recent]);
 
   return (
     <div className={cn("relative w-full", className)}>
@@ -97,17 +143,29 @@ export function SearchBar({
             placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
             onFocus={() => {
               if (query.trim().length >= 2 && suggestions && suggestions.length > 0) {
+                setShowSuggestions(true);
+              } else if (query.trim().length === 0 && recent.length > 0) {
                 setShowSuggestions(true);
               }
             }}
             onBlur={() => {
-              setTimeout(() => setShowSuggestions(false), 200);
+              setTimeout(() => {
+                setShowSuggestions(false);
+                setHighlightedIndex(-1);
+              }, 200);
             }}
             autoFocus={autoFocus}
             disabled={isSearching}
             className="pl-10 font-sans"
+            role="combobox"
+            aria-expanded={showSuggestions}
+            aria-controls="search-suggestions"
+            aria-activedescendant={
+              highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined
+            }
           />
         </div>
         <Button type="submit" disabled={!query.trim() || isSearching}>
@@ -119,22 +177,82 @@ export function SearchBar({
         </Button>
       </form>
 
-      {/* Autocomplete suggestions */}
-      {showSuggestions && suggestions && suggestions.length > 0 && (
-        <Card className="absolute z-50 w-full mt-2 p-2 max-h-60 overflow-auto">
+      {/* Autocomplete suggestions with recent searches */}
+      {showSuggestions && (
+        <Card
+          id="search-suggestions"
+          role="listbox"
+          className={cn(
+            "absolute top-full left-0 right-0 mt-2",
+            "max-h-[300px] overflow-y-auto",
+            "bg-background border rounded-lg shadow-lg",
+            "max-w-full w-full", // Prevent horizontal overflow on mobile
+            "z-50 p-2"
+          )}
+        >
           <div className="space-y-1">
-            {suggestions.map((topic: any) => (
-              <button
-                key={topic.id}
-                onClick={() => handleSuggestionClick(topic.title)}
-                className="w-full text-left px-3 py-2 rounded-md hover:bg-accent transition-colors text-sm"
-              >
-                <div className="font-medium">{topic.title}</div>
-                <div className="text-xs text-muted-foreground">
-                  {topic.viewCount} views
+            {/* Recent searches (shown when query is empty) */}
+            {query.trim().length === 0 && recent.length > 0 && (
+              <>
+                <div className="px-3 py-2 text-xs font-medium text-muted-foreground">
+                  Recent Searches
                 </div>
-              </button>
-            ))}
+                {recent.slice(0, 5).map((term, idx) => (
+                  <button
+                    key={`recent-${idx}`}
+                    id={`suggestion-${idx}`}
+                    role="option"
+                    aria-selected={idx === highlightedIndex}
+                    onClick={() => handleSuggestionClick(term)}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    className={cn(
+                      "w-full text-left px-3 py-2 rounded-md transition-colors text-sm",
+                      "flex items-center gap-2",
+                      idx === highlightedIndex ? "bg-primary/10" : "hover:bg-accent"
+                    )}
+                  >
+                    <Clock className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                    <span className="truncate">{term}</span>
+                  </button>
+                ))}
+              </>
+            )}
+
+            {/* Search suggestions */}
+            {suggestions && suggestions.length > 0 && (
+              <>
+                {query.trim().length === 0 && recent.length > 0 && (
+                  <div className="border-t my-2"></div>
+                )}
+                {query.trim().length > 0 && (
+                  <div className="px-3 py-2 text-xs font-medium text-muted-foreground">
+                    Suggestions
+                  </div>
+                )}
+                {suggestions.map((topic: any, idx: number) => {
+                  const suggestionIndex = query.trim().length === 0 ? idx + recent.slice(0, 5).length : idx;
+                  return (
+                    <button
+                      key={topic.id}
+                      id={`suggestion-${suggestionIndex}`}
+                      role="option"
+                      aria-selected={suggestionIndex === highlightedIndex}
+                      onClick={() => handleSuggestionClick(topic.title)}
+                      onMouseEnter={() => setHighlightedIndex(suggestionIndex)}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-md transition-colors text-sm",
+                        suggestionIndex === highlightedIndex ? "bg-primary/10" : "hover:bg-accent"
+                      )}
+                    >
+                      <div className="font-medium truncate">{topic.title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {topic.viewCount} views
+                      </div>
+                    </button>
+                  );
+                })}
+              </>
+            )}
           </div>
         </Card>
       )}

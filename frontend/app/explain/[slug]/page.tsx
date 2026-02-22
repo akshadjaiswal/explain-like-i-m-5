@@ -4,6 +4,7 @@
 
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { ExplanationViewer } from "@/components/explanation/explanation-viewer";
 import { getCachedExplanations } from "@/lib/cache/service";
 import { slugToTitle } from "@/lib/utils/slugify";
@@ -38,6 +39,14 @@ export default async function ExplainPage({ params }: ExplainPageProps) {
 
       <main className="flex-1">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 py-6 md:py-12">
+          {/* Breadcrumbs */}
+          <Breadcrumbs
+            items={[
+              { label: 'Home', href: '/' },
+              { label: topicTitle, href: `/explain/${slug}` }
+            ]}
+          />
+
           {/* Topic Header */}
           <div className="mb-6 md:mb-8 space-y-2 text-center md:text-left">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight font-mono leading-tight px-2 sm:px-0">
