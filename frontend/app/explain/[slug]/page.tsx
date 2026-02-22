@@ -5,7 +5,9 @@
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { ShareButton } from "@/components/explanation/share-button";
 import { ExplanationViewer } from "@/components/explanation/explanation-viewer";
+import { RelatedTopics } from "@/components/explanation/related-topics";
 import { getCachedExplanations } from "@/lib/cache/service";
 import { slugToTitle } from "@/lib/utils/slugify";
 import { Metadata } from "next";
@@ -48,17 +50,25 @@ export default async function ExplainPage({ params }: ExplainPageProps) {
           />
 
           {/* Topic Header */}
-          <div className="mb-6 md:mb-8 space-y-2 text-center md:text-left">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight font-mono leading-tight px-2 sm:px-0">
-              {topicTitle}
-            </h1>
-            <p className="text-sm md:text-base text-muted-foreground px-2 sm:px-0">
-              Explained at four progressive complexity levels
-            </p>
+          <div className="mb-6 md:mb-8 space-y-2">
+            <div className="flex items-start justify-between gap-4 px-2 sm:px-0">
+              <div className="flex-1 text-center md:text-left">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight font-mono leading-tight">
+                  {topicTitle}
+                </h1>
+                <p className="text-sm md:text-base text-muted-foreground mt-2">
+                  Explained at four progressive complexity levels
+                </p>
+              </div>
+              <ShareButton slug={slug} title={topicTitle} />
+            </div>
           </div>
 
           {/* Explanation Viewer */}
           <ExplanationViewer slug={slug} topicTitle={topicTitle} cached={cached} />
+
+          {/* Related Topics */}
+          <RelatedTopics currentSlug={slug} />
         </div>
       </main>
 

@@ -4,10 +4,12 @@
 
 "use client";
 
+import { useRef, useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ComplexityLevel } from "@/types";
 import { COMPLEXITY_LEVELS, LEVEL_LABELS, ANIMATION } from "@/lib/constants";
 import { LevelCard } from "./level-card";
+import { SwipeableTabs } from "./swipeable-tabs";
 import { cn } from "@/lib/utils";
 import { getActiveTabClasses } from "@/lib/design-system/utils";
 
@@ -39,14 +41,31 @@ export function LevelTabs({
   levelErrors = {} as Record<ComplexityLevel, string | null>,
 }: LevelTabsProps) {
   const levels = Object.values(COMPLEXITY_LEVELS) as ComplexityLevel[];
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [activeLevel, setActiveLevel] = useState<ComplexityLevel>(defaultLevel);
+
+  // Scroll active tab into view when it changes
+  useEffect(() => {
+    const activeTabElement = tabRefs.current[activeLevel];
+    if (activeTabElement) {
+      activeTabElement.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'center'
+      });
+    }
+  }, [activeLevel]);
 
   return (
-    <Tabs defaultValue={defaultLevel} className={cn("w-full", className)}>
+    <Tabs value={activeLevel} onValueChange={(value) => setActiveLevel(value as ComplexityLevel)} className={cn("w-full", className)}>
       <TabsList className="grid w-full h-auto grid-cols-2 gap-2 p-2 font-mono sm:grid-cols-4 sm:p-2 md:gap-1.5 md:p-1">
         {levels.map((level) => (
           <TabsTrigger
             key={level}
             value={level}
+            ref={(el) => {
+              tabRefs.current[level] = el;
+            }}
             className={cn(
               "w-full justify-center",
               "text-xs sm:text-sm md:text-base leading-tight",
@@ -63,20 +82,39 @@ export function LevelTabs({
         ))}
       </TabsList>
 
-      {levels.map((level) => (
-        <TabsContent key={level} value={level} className="mt-4 md:mt-6">
+      {/* Mobile: Single swipeable card */}
+      <div className="sm:hidden mt-4 md:mt-6">
+        <SwipeableTabs currentLevel={activeLevel} onLevelChange={setActiveLevel}>
           <LevelCard
-            level={level}
-            content={explanations[level] || ""}
-            cached={cachedStates[level] || false}
+            level={activeLevel}
+            content={explanations[activeLevel] || ""}
+            cached={cachedStates[activeLevel] || false}
             isLoading={isLoading}
-            startDelay={ANIMATION.stagger[level]}
-            error={levelErrors[level] || null}
-            isRetrying={retryingLevels[level] || false}
-            onRetry={onRetryLevel ? () => onRetryLevel(level) : undefined}
+            startDelay={ANIMATION.stagger[activeLevel]}
+            error={levelErrors[activeLevel] || null}
+            isRetrying={retryingLevels[activeLevel] || false}
+            onRetry={onRetryLevel ? () => onRetryLevel(activeLevel) : undefined}
           />
-        </TabsContent>
-      ))}
+        </SwipeableTabs>
+      </div>
+
+      {/* Desktop: All tabs visible */}
+      <div className="hidden sm:block">
+        {levels.map((level) => (
+          <TabsContent key={level} value={level} className="mt-4 md:mt-6">
+            <LevelCard
+              level={level}
+              content={explanations[level] || ""}
+              cached={cachedStates[level] || false}
+              isLoading={isLoading}
+              startDelay={ANIMATION.stagger[level]}
+              error={levelErrors[level] || null}
+              isRetrying={retryingLevels[level] || false}
+              onRetry={onRetryLevel ? () => onRetryLevel(level) : undefined}
+            />
+          </TabsContent>
+        ))}
+      </div>
     </Tabs>
   );
 }
