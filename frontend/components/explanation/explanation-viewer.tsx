@@ -8,8 +8,10 @@
 import { useState, useEffect, useRef } from "react";
 import { LevelTabs } from "./level-tabs";
 import { ExplanationLoadingSkeleton } from "./loading-skeleton";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { ComplexityLevel, Explanation } from "@/types";
 import { COMPLEXITY_LEVELS } from "@/lib/constants";
+import { toast } from "sonner";
 
 interface ExplanationViewerProps {
   slug: string;
@@ -71,6 +73,7 @@ export function ExplanationViewer({
   const [loadingMessage, setLoadingMessage] = useState("Generating explanations...");
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   // Per-level retry state
   const [retryingLevels, setRetryingLevels] = useState<
@@ -134,47 +137,78 @@ export function ExplanationViewer({
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attemptNumber));
         } else {
           setLoadingMessage("Generating explanations...");
+          setProgress(0);
         }
 
-        const response = await fetchWithTimeout(
-          "/api/explain",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              topic: topicTitle,
-              levels: Object.values(COMPLEXITY_LEVELS),
-            }),
-          },
-          REQUEST_TIMEOUT_MS
-        );
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            errorData.error || `Server returned ${response.status}`
-          );
-        }
-
-        const data = await response.json();
-
-        if (data.explanations) {
-          const newExplanations = {} as Record<ComplexityLevel, string>;
-          const newCached = {} as Record<ComplexityLevel, boolean>;
-
-          data.explanations.forEach((exp: Explanation) => {
-            newExplanations[exp.complexityLevel] = exp.content;
-            newCached[exp.complexityLevel] = data.cached || false;
+        // Start progress animation
+        const progressInterval = setInterval(() => {
+          setProgress((prev) => {
+            // Simulate progress: fast to 60%, slow to 90%, wait at 90%
+            if (prev < 60) return prev + 2;
+            if (prev < 90) return prev + 0.5;
+            return prev;
           });
+        }, 200);
 
-          setExplanations(newExplanations);
-          setCachedStates(newCached);
-          setIsLoading(false);
-          setError(null);
-        } else {
-          throw new Error("Invalid response format");
+        try {
+
+          const response = await fetchWithTimeout(
+            "/api/explain",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                topic: topicTitle,
+                levels: Object.values(COMPLEXITY_LEVELS),
+              }),
+            },
+            REQUEST_TIMEOUT_MS
+          );
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(
+              errorData.error || `Server returned ${response.status}`
+            );
+          }
+
+          const data = await response.json();
+
+          if (data.explanations) {
+            const newExplanations = {} as Record<ComplexityLevel, string>;
+            const newCached = {} as Record<ComplexityLevel, boolean>;
+
+            data.explanations.forEach((exp: Explanation) => {
+              newExplanations[exp.complexityLevel] = exp.content;
+              newCached[exp.complexityLevel] = data.cached || false;
+            });
+
+            setExplanations(newExplanations);
+            setCachedStates(newCached);
+            setProgress(100); // Complete progress
+            setIsLoading(false);
+            setError(null);
+
+            // Success toast
+            const generatedCount = data.generatedCount || 0;
+            if (generatedCount > 0) {
+              toast.success('Explanations generated!', {
+                description: `Generated ${generatedCount} level${generatedCount > 1 ? 's' : ''} successfully`,
+                duration: 3000,
+              });
+            } else if (data.cached) {
+              toast.info('Loaded from cache', {
+                description: 'Instant response - no generation needed',
+                duration: 2000,
+              });
+            }
+          } else {
+            throw new Error("Invalid response format");
+          }
+        } finally {
+          clearInterval(progressInterval);
         }
       } catch (err) {
         console.error(`Error generating explanations (attempt ${attemptNumber + 1}):`, err);
@@ -192,13 +226,25 @@ export function ExplanationViewer({
 
         // All retries exhausted - show error BUT keep any cached content
         if (Object.keys(explanations).length > 0) {
-          setError(
-            `Couldn't load all levels. Showing ${Object.keys(explanations).length} available explanations.`
-          );
+          const availableCount = Object.keys(explanations).length;
+          const errorMsg = `Couldn't load all levels. Showing ${availableCount} available explanations.`;
+          setError(errorMsg);
+
+          // Warning toast for partial failure
+          toast.warning('Partial failure', {
+            description: `Only ${availableCount} level${availableCount > 1 ? 's' : ''} available. Some failed to generate.`,
+            duration: 5000,
+          });
         } else {
           setError(
             `${errorMessage}. Please try again or search for a different topic.`
           );
+
+          // Error toast for complete failure
+          toast.error('Generation failed', {
+            description: errorMessage,
+            duration: 5000,
+          });
         }
         setIsLoading(false);
       }
@@ -247,6 +293,12 @@ export function ExplanationViewer({
         }));
         setCachedStates((prev) => ({ ...prev, [level]: false }));
         console.log(`✅ Successfully retried ${level} level`);
+
+        // Success toast for retry
+        toast.success('Level generated!', {
+          description: `${level.charAt(0).toUpperCase() + level.slice(1)} level ready`,
+          duration: 3000,
+        });
       } else {
         throw new Error("Invalid response format");
       }
@@ -255,6 +307,12 @@ export function ExplanationViewer({
       const errorMessage =
         err instanceof Error ? err.message : "Failed to generate explanation";
       setLevelErrors((prev) => ({ ...prev, [level]: errorMessage }));
+
+      // Error toast for retry failure
+      toast.error('Retry failed', {
+        description: `Could not generate ${level} level: ${errorMessage}`,
+        duration: 5000,
+      });
     } finally {
       setRetryingLevels((prev) => ({ ...prev, [level]: false }));
     }
@@ -297,12 +355,22 @@ export function ExplanationViewer({
 
   if (isLoading && !hasAnyContent) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <div className="text-center">
           <p className="text-sm text-muted-foreground animate-pulse">
             {loadingMessage}
           </p>
         </div>
+
+        {/* Progress indicator */}
+        {progress > 0 && (
+          <ProgressBar
+            progress={progress}
+            label="Generating explanations"
+            className="max-w-md mx-auto"
+          />
+        )}
+
         <ExplanationLoadingSkeleton />
       </div>
     );

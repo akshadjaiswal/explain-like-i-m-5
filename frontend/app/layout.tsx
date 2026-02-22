@@ -19,6 +19,7 @@ export const metadata: Metadata = {
 };
 
 import { QueryProvider } from "@/lib/providers/query-provider";
+import { Toaster } from "sonner";
 
 export default function RootLayout({
   children,
@@ -31,6 +32,23 @@ export default function RootLayout({
         className={`${inter.variable} ${spaceMono.variable} font-sans antialiased`}
       >
         <QueryProvider>{children}</QueryProvider>
+        {/* Toast notifications - responsive positioning */}
+        <Toaster
+          position="top-right"
+          className="hidden sm:block"
+          richColors
+          closeButton
+          expand={false}
+          duration={4000}
+        />
+        <Toaster
+          position="bottom-center"
+          className="sm:hidden"
+          richColors
+          closeButton
+          expand={false}
+          duration={4000}
+        />
       </body>
     </html>
   );

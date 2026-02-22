@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import { Share2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 
 interface ShareButtonProps {
   slug: string
@@ -24,11 +25,20 @@ export function ShareButton({ slug, title }: ShareButtonProps) {
     if (navigator.share) {
       try {
         await navigator.share({ title, url })
+        // Success toast after native share
+        toast.success('Shared successfully!', {
+          description: 'Link shared via native share',
+          duration: 3000,
+        })
       } catch (err) {
-        // User cancelled or share failed - silently ignore
+        // User cancelled or share failed
         if ((err as Error).name !== 'AbortError') {
           console.log('Share failed:', err)
+          toast.error('Share failed', {
+            description: 'Could not share via native API',
+          })
         }
+        // Don't show error toast for user cancellation (AbortError)
       }
     } else {
       // Fallback to clipboard (desktop)
@@ -36,8 +46,17 @@ export function ShareButton({ slug, title }: ShareButtonProps) {
         await navigator.clipboard.writeText(url)
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
+
+        // Success toast for clipboard copy
+        toast.success('Link copied!', {
+          description: 'Share link copied to clipboard',
+          duration: 3000,
+        })
       } catch (err) {
         console.error('Failed to copy to clipboard:', err)
+        toast.error('Copy failed', {
+          description: 'Could not copy link to clipboard',
+        })
       }
     }
   }

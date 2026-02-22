@@ -59,3 +59,18 @@ export function getInactiveTabClasses(level: ComplexityLevel) {
   const classes = getLevelClasses(level);
   return `${classes.hover}`;
 }
+
+/**
+ * Get consistent focus indicator classes for accessibility
+ * WCAG 2.1 AA compliant (2.4.7 Focus Visible)
+ * Uses Ocean theme primary color for consistency
+ */
+export function getFocusClasses() {
+  return [
+    'focus-visible:outline-none',
+    'focus-visible:ring-2',
+    'focus-visible:ring-primary',
+    'focus-visible:ring-offset-2',
+    'dark:focus-visible:ring-offset-slate-900'
+  ].join(' ');
+}

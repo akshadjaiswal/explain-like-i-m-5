@@ -9,6 +9,8 @@ import Link from "next/link";
 import { SearchBar } from "@/components/search/search-bar";
 import { APP_CONFIG } from "@/lib/constants";
 import { Lightbulb } from "lucide-react";
+import { getFocusClasses } from "@/lib/design-system/utils";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   showSearch?: boolean;
@@ -21,7 +23,13 @@ export function Header({ showSearch = false }: HeaderProps) {
         <div className="flex h-auto md:h-16 flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
           {/* Logo and Navigation Row */}
           <div className="flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 font-mono font-bold text-lg md:text-xl">
+            <Link
+              href="/"
+              className={cn(
+                "flex items-center gap-2 font-mono font-bold text-lg md:text-xl rounded-md",
+                getFocusClasses()
+              )}
+            >
               <div className="flex items-center justify-center w-9 h-9 md:w-8 md:h-8 rounded-lg bg-primary/10">
                 <Lightbulb className="h-5 w-5 text-primary" />
               </div>
@@ -31,7 +39,10 @@ export function Header({ showSearch = false }: HeaderProps) {
             <nav className="flex items-center gap-4 md:hidden">
               <Link
                 href="/"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center"
+                className={cn(
+                  "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center rounded-md px-2 active:scale-95",
+                  getFocusClasses()
+                )}
               >
                 Home
               </Link>
@@ -49,7 +60,10 @@ export function Header({ showSearch = false }: HeaderProps) {
           <nav className="hidden md:flex items-center gap-4">
             <Link
               href="/"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center"
+              className={cn(
+                "text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center rounded-md px-2 active:scale-95",
+                getFocusClasses()
+              )}
             >
               Home
             </Link>

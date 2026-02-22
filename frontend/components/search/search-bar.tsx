@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useRecentSearches } from "@/lib/hooks/use-recent-searches";
+import { toast } from "sonner";
 
 interface SearchBarProps {
   placeholder?: string;
@@ -44,15 +45,31 @@ export function SearchBar({
     return () => clearTimeout(timer);
   }, [query]);
 
-  const { data: suggestions, isLoading } = useQuery({
+  const { data: suggestions, isLoading, error: searchError } = useQuery({
     queryKey: ["search", debouncedQuery],
     queryFn: async () => {
       if (!debouncedQuery || debouncedQuery.trim().length < 2) return [];
-      const res = await fetch(`/api/topics/search?q=${encodeURIComponent(debouncedQuery)}`);
-      const data = await res.json();
-      return data.topics || [];
+
+      try {
+        const res = await fetch(`/api/topics/search?q=${encodeURIComponent(debouncedQuery)}`);
+
+        if (!res.ok) {
+          throw new Error(`Search failed: ${res.status}`);
+        }
+
+        const data = await res.json();
+        return data.topics || [];
+      } catch (err) {
+        console.error('Search error:', err);
+        toast.error('Search failed', {
+          description: 'Could not fetch suggestions. Please try again.',
+          duration: 4000,
+        });
+        throw err;
+      }
     },
     enabled: debouncedQuery.trim().length >= 2,
+    retry: 1, // Retry once on failure
   });
 
   const handleSearch = (searchTerm: string) => {

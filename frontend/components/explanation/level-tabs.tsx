@@ -11,7 +11,7 @@ import { COMPLEXITY_LEVELS, LEVEL_LABELS, ANIMATION } from "@/lib/constants";
 import { LevelCard } from "./level-card";
 import { SwipeableTabs } from "./swipeable-tabs";
 import { cn } from "@/lib/utils";
-import { getActiveTabClasses } from "@/lib/design-system/utils";
+import { getActiveTabClasses, getFocusClasses } from "@/lib/design-system/utils";
 
 interface LevelTabsProps {
   explanations: Record<ComplexityLevel, string>;
@@ -74,6 +74,7 @@ export function LevelTabs({
               "font-medium",
               "transition-all duration-200",
               "active:scale-95",
+              getFocusClasses(),
               getTabActiveClasses(level)
             )}
           >
