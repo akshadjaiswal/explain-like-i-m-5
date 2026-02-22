@@ -12,7 +12,8 @@ import { LevelCard } from "./level-card";
 import { SwipeableTabs } from "./swipeable-tabs";
 import { SwipeHint } from "./swipe-hint";
 import { cn } from "@/lib/utils";
-import { getActiveTabClasses, getFocusClasses } from "@/lib/design-system/utils";
+import { getFocusClasses } from "@/lib/design-system/utils";
+import { Zap, TrendingUp, BookOpen, GraduationCap } from 'lucide-react';
 
 interface LevelTabsProps {
   explanations: Record<ComplexityLevel, string>;
@@ -25,13 +26,57 @@ interface LevelTabsProps {
   levelErrors?: Record<ComplexityLevel, string | null>;
 }
 
-// Get active tab styles from centralized design system
-function getTabActiveClasses(level: ComplexityLevel): string {
-  const classes = getActiveTabClasses(level);
-  // Split on spaces and prefix each class with data-[state=active]:
-  const classArray = classes.split(/\s+/).filter(Boolean);
-  return classArray.map(cls => `data-[state=active]:${cls}`).join(' ');
-}
+// Icon mapping for each complexity level
+const LEVEL_ICONS: Record<ComplexityLevel, any> = {
+  beginner: Zap,        // Lightning - fast/simple
+  intermediate: TrendingUp,  // Growth - progressing
+  advanced: BookOpen,   // Book - deep learning
+  expert: GraduationCap  // Cap - mastery
+};
+
+// Enhanced active state styles with !important to override shadcn base styles
+const LEVEL_STYLES: Record<ComplexityLevel, { activeClasses: string; iconColor: string }> = {
+  beginner: {
+    activeClasses: cn(
+      "data-[state=active]:!bg-gradient-to-b data-[state=active]:from-teal-500/20 data-[state=active]:to-teal-500/5",
+      "data-[state=active]:!border-b-[3px] data-[state=active]:!border-b-teal-500",
+      "data-[state=active]:!text-teal-700 dark:data-[state=active]:!text-teal-400",
+      "data-[state=active]:!font-bold",
+      "data-[state=active]:shadow-md data-[state=active]:shadow-teal-500/30"
+    ),
+    iconColor: "data-[state=active]:text-teal-600"
+  },
+  intermediate: {
+    activeClasses: cn(
+      "data-[state=active]:!bg-gradient-to-b data-[state=active]:from-amber-500/20 data-[state=active]:to-amber-500/5",
+      "data-[state=active]:!border-b-[3px] data-[state=active]:!border-b-amber-500",
+      "data-[state=active]:!text-amber-700 dark:data-[state=active]:!text-amber-400",
+      "data-[state=active]:!font-bold",
+      "data-[state=active]:shadow-md data-[state=active]:shadow-amber-500/30"
+    ),
+    iconColor: "data-[state=active]:text-amber-600"
+  },
+  advanced: {
+    activeClasses: cn(
+      "data-[state=active]:!bg-gradient-to-b data-[state=active]:from-blue-500/20 data-[state=active]:to-blue-500/5",
+      "data-[state=active]:!border-b-[3px] data-[state=active]:!border-b-blue-500",
+      "data-[state=active]:!text-blue-700 dark:data-[state=active]:!text-blue-400",
+      "data-[state=active]:!font-bold",
+      "data-[state=active]:shadow-md data-[state=active]:shadow-blue-500/30"
+    ),
+    iconColor: "data-[state=active]:text-blue-600"
+  },
+  expert: {
+    activeClasses: cn(
+      "data-[state=active]:!bg-gradient-to-b data-[state=active]:from-rose-500/20 data-[state=active]:to-rose-500/5",
+      "data-[state=active]:!border-b-[3px] data-[state=active]:!border-b-rose-500",
+      "data-[state=active]:!text-rose-700 dark:data-[state=active]:!text-rose-400",
+      "data-[state=active]:!font-bold",
+      "data-[state=active]:shadow-md data-[state=active]:shadow-rose-500/30"
+    ),
+    iconColor: "data-[state=active]:text-rose-600"
+  }
+};
 
 export function LevelTabs({
   explanations,
@@ -62,28 +107,46 @@ export function LevelTabs({
   return (
     <Tabs value={activeLevel} onValueChange={(value) => setActiveLevel(value as ComplexityLevel)} className={cn("w-full", className)}>
       <TabsList className="grid w-full h-auto grid-cols-2 gap-2 p-2 font-mono sm:grid-cols-4 sm:p-2 md:gap-1.5 md:p-1">
-        {levels.map((level) => (
-          <TabsTrigger
-            key={level}
-            value={level}
-            ref={(el) => {
-              tabRefs.current[level] = el;
-            }}
-            className={cn(
-              "w-full justify-center",
-              "text-xs sm:text-sm md:text-base leading-tight",
-              "min-h-[48px] sm:min-h-[42px]",
-              "px-2 py-2 sm:px-3 md:px-4",
-              "font-medium",
-              "transition-all duration-200",
-              "active:scale-95",
-              getFocusClasses(),
-              getTabActiveClasses(level)
-            )}
-          >
-            {LEVEL_LABELS[level]}
-          </TabsTrigger>
-        ))}
+        {levels.map((level) => {
+          const Icon = LEVEL_ICONS[level];
+          return (
+            <TabsTrigger
+              key={level}
+              value={level}
+              ref={(el) => {
+                tabRefs.current[level] = el;
+              }}
+              className={cn(
+                // Base styling
+                "relative w-full justify-center",
+                "text-xs sm:text-sm md:text-base leading-tight",
+                "min-h-[52px] sm:min-h-[48px]",
+                "px-3 py-3 sm:px-4 md:px-5",
+                "font-medium",
+                "transition-all duration-300",
+                "border-b-2 border-transparent",
+                "text-muted-foreground",
+                "hover:bg-muted/50",
+                "active:scale-95",
+
+                // Enhanced active state with !important to override shadcn
+                LEVEL_STYLES[level].activeClasses,
+
+                // Focus state
+                getFocusClasses()
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <Icon className={cn(
+                  "w-4 h-4",
+                  "text-muted-foreground",
+                  LEVEL_STYLES[level].iconColor
+                )} />
+                <span>{LEVEL_LABELS[level]}</span>
+              </div>
+            </TabsTrigger>
+          );
+        })}
       </TabsList>
 
       {/* Mobile: Single swipeable card */}
