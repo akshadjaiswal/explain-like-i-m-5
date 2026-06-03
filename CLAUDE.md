@@ -1,6 +1,6 @@
 # ExplainLevels - Progressive Complexity Explainer
 
-> **Purpose**: This file provides comprehensive context for AI assistants to quickly understand the ExplainLevels codebase without full scanning. Last updated: 2026-02-22
+> **Purpose**: This file provides comprehensive context for AI assistants to quickly understand the ExplainLevels codebase without full scanning. Last updated: 2026-06-03
 
 ---
 
@@ -267,17 +267,19 @@ EXPERT: Graduate/PhD level detail
 - **Streaming**: Both Groq and Gemini support native streaming via async generators
   - Groq: Streams via Groq SDK with async iteration
   - Gemini: Streams via SSE (Server-Sent Events)
-- **Temperature**: 0.6 (balanced creativity and accuracy) - consistent across all complexity levels
-- **Max Tokens**: 800 per level across providers
+- **Temperature**: Level-aware via `LEVEL_TEMPERATURES` — beginner: 0.8, intermediate: 0.6, advanced: 0.4, expert: 0.2
+- **Max Tokens**: Level-aware via `LEVEL_MAX_TOKENS` — beginner: 800, intermediate: 1200, advanced: 1800, expert: 2500
+- **Generation Timeout**: 45 seconds per level (via `Promise.race` in `app/api/explain/route.ts`)
 - **Environment**: `GROQ_API_KEY` (required) and `GEMINI_API_KEY` (optional fallback) in `.env.local`
 
 ### Caching Logic (cache/service.ts)
-- **TTL**: 30 days
+- **TTL**: 30 days (`CACHE_CONFIG.TTL_DAYS`)
 - **Cache Key**: topic_slug + complexity_level
-- **Update**: last_accessed, access_count on cache hit
-- **Partial Hits**: Builds a per-level map; cached levels stream instantly while only missing ones trigger LLM generation
+- **Update**: Per-row `last_accessed` + `access_count` increment on hit (race condition fixed)
+- **Partial Hits**: Builds a per-level map; cached levels return instantly while only missing ones trigger LLM generation
+- **Stale Refresh**: Content older than `REFRESH_AFTER_DAYS` (7) flagged as `needsRefresh` → background regeneration triggered after serving cached content
+- **Truncation Guard**: Responses failing `isLikelyTruncated()` are NOT cached — prevents storing partial content for 30 days
 - **Trending**: Calculated by view_count (DESC)
-- **Background Refresh**: Not implemented (Phase 2)
 - **Types**: Uses `Database` generated types (`Insert`/`Update`) with explicit relationships for type-safe Supabase calls
 
 ### Streaming Renderer (components/explanation/streaming-text.tsx)
@@ -515,6 +517,59 @@ CREATE INDEX idx_explanations_level ON explanations(complexity_level);
 ---
 
 ## 🔄 Recent Changes
+
+### 2026-06-03 (Quality, Reliability & UX Overhaul)
+
+**BRANCH**: `feature/quality-reliability-ux-improvements`
+
+#### Output Quality Fixes (root cause: truncated expert/advanced explanations)
+
+- **Level-aware token limits** (`lib/constants.ts`): `LEVEL_MAX_TOKENS` replaces single 800-token cap
+  - beginner: 800 / intermediate: 1200 / advanced: 1800 / expert: 2500
+- **Level-aware temperatures** (`lib/constants.ts`): `LEVEL_TEMPERATURES` — beginner 0.8 → expert 0.2
+- **Minimum word thresholds** (`lib/constants.ts`): `LEVEL_MIN_WORDS` used for truncation detection
+- **Rewritten prompts** (`lib/ai/prompts.ts`): All 4 prompts fully rewritten with:
+  - Explicit word targets per level (250 / 400 / 600 / 900)
+  - Structured sections with markdown headers for advanced/expert
+  - Explicit "Write a COMPLETE explanation. Do not cut off mid-thought." enforcement
+  - Level-appropriate tone and depth guidance
+- **LLM client** (`lib/llm/client.ts`): Now passes `LEVEL_MAX_TOKENS[level]` and `LEVEL_TEMPERATURES[level]` instead of fixed values
+
+#### Truncation Detection & Cache Guard
+
+- **`isLikelyTruncated()`** in `app/api/explain/route.ts`: Checks word count against `LEVEL_MIN_WORDS` and clean sentence ending
+- **Truncated responses skipped from cache** — partial content never stored as valid
+- **`truncated: true` flag** on `Explanation` type — propagates to UI
+- **Truncation warning banner** in `level-card.tsx`: amber alert + "Regenerate" button when truncated
+- **Generation timeout**: 45s per level via `Promise.race` — no more silent hangs
+
+#### Backend Reliability
+
+- **Cache race condition fixed** (`lib/cache/service.ts`): Per-row `access_count` increments instead of bulk read-then-write
+- **`REFRESH_AFTER_DAYS` implemented** (`lib/cache/service.ts`): Was defined but unused — now triggers `needsRefresh` flag when content >7 days old
+- **Background refresh** (`app/api/explain/route.ts`): When cache is stale, serves existing content instantly and regenerates in background (fire-and-forget)
+
+#### UX Polish (`components/explanation/level-card.tsx`)
+
+- **Copy button**: Clipboard copy with markdown stripped, toast confirmation
+- **Content metrics bar**: Word count + reading time (200 wpm) + freshness label
+- **Collapse toggle**: Auto-shown for content >300 words
+- **Removed fixed scroll height** (`ScrollArea` replaced with natural height)
+
+#### Compare Levels View (`components/explanation/level-tabs.tsx`)
+
+- **"Compare all" toggle** (desktop only): 2-col grid shows all 4 levels simultaneously
+- **"Tab view" toggle**: Returns to standard tabbed interface
+- No competitors offer this — key differentiator
+
+**New constants exported from `lib/constants.ts`**:
+- `LEVEL_MAX_TOKENS`, `LEVEL_TEMPERATURES`, `LEVEL_MIN_WORDS`, `READING_SPEED_WPM`
+
+**Type changes (`types/index.ts`)**:
+- `Explanation.truncated?: boolean` — optional flag from API
+- `ViewMode` now includes `"compare"`
+
+---
 
 ### 2026-02-22 (Phase 1-3 UI/UX Enhancement)
 
