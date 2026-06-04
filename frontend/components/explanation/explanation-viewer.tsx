@@ -69,6 +69,30 @@ export function ExplanationViewer({
     return initial;
   });
 
+  const [truncatedStates, setTruncatedStates] = useState<
+    Record<ComplexityLevel, boolean>
+  >({} as Record<ComplexityLevel, boolean>);
+
+  const [wordCounts, setWordCounts] = useState<
+    Record<ComplexityLevel, number>
+  >(() => {
+    const initial = {} as Record<ComplexityLevel, number>;
+    cached?.forEach((exp) => {
+      initial[exp.complexityLevel] = exp.wordCount;
+    });
+    return initial;
+  });
+
+  const [createdAts, setCreatedAts] = useState<
+    Record<ComplexityLevel, Date>
+  >(() => {
+    const initial = {} as Record<ComplexityLevel, Date>;
+    cached?.forEach((exp) => {
+      initial[exp.complexityLevel] = exp.createdAt;
+    });
+    return initial;
+  });
+
   const [isLoading, setIsLoading] = useState(!cached || cached.length === 0);
   const [loadingMessage, setLoadingMessage] = useState("Generating explanations...");
   const [error, setError] = useState<string | null>(null);
@@ -179,14 +203,23 @@ export function ExplanationViewer({
           if (data.explanations) {
             const newExplanations = {} as Record<ComplexityLevel, string>;
             const newCached = {} as Record<ComplexityLevel, boolean>;
+            const newTruncated = {} as Record<ComplexityLevel, boolean>;
+            const newWordCounts = {} as Record<ComplexityLevel, number>;
+            const newCreatedAts = {} as Record<ComplexityLevel, Date>;
 
             data.explanations.forEach((exp: Explanation) => {
               newExplanations[exp.complexityLevel] = exp.content;
               newCached[exp.complexityLevel] = data.cached || false;
+              newTruncated[exp.complexityLevel] = exp.truncated || false;
+              newWordCounts[exp.complexityLevel] = exp.wordCount || 0;
+              newCreatedAts[exp.complexityLevel] = exp.createdAt ? new Date(exp.createdAt) : new Date();
             });
 
             setExplanations(newExplanations);
             setCachedStates(newCached);
+            setTruncatedStates(newTruncated);
+            setWordCounts(newWordCounts);
+            setCreatedAts(newCreatedAts);
             setProgress(100); // Complete progress
             setIsLoading(false);
             setError(null);
@@ -286,12 +319,12 @@ export function ExplanationViewer({
       const data = await response.json();
 
       if (data.success && data.explanation) {
-        // Update the explanation for this level
-        setExplanations((prev) => ({
-          ...prev,
-          [level]: data.explanation.content,
-        }));
+        const exp: Explanation = data.explanation;
+        setExplanations((prev) => ({ ...prev, [level]: exp.content }));
         setCachedStates((prev) => ({ ...prev, [level]: false }));
+        setTruncatedStates((prev) => ({ ...prev, [level]: exp.truncated || false }));
+        setWordCounts((prev) => ({ ...prev, [level]: exp.wordCount || 0 }));
+        setCreatedAts((prev) => ({ ...prev, [level]: exp.createdAt ? new Date(exp.createdAt) : new Date() }));
         console.log(`✅ Successfully retried ${level} level`);
 
         // Success toast for retry
@@ -384,6 +417,9 @@ export function ExplanationViewer({
       onRetryLevel={handleRetryLevel}
       retryingLevels={retryingLevels}
       levelErrors={levelErrors}
+      truncatedStates={truncatedStates}
+      wordCounts={wordCounts}
+      createdAts={createdAts}
     />
   );
 }

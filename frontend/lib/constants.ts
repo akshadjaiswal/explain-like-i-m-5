@@ -33,11 +33,35 @@ export const LEVEL_DESCRIPTIONS = {
   [COMPLEXITY_LEVELS.EXPERT]: "Graduate/PhD level detail",
 } as const;
 
+// Per-level token limits — higher levels need more tokens for complete explanations
+export const LEVEL_MAX_TOKENS = {
+  [COMPLEXITY_LEVELS.BEGINNER]: 800,
+  [COMPLEXITY_LEVELS.INTERMEDIATE]: 1200,
+  [COMPLEXITY_LEVELS.ADVANCED]: 1800,
+  [COMPLEXITY_LEVELS.EXPERT]: 2500,
+} as const;
+
+// Per-level temperatures — beginner needs creative analogies, expert needs precision
+export const LEVEL_TEMPERATURES = {
+  [COMPLEXITY_LEVELS.BEGINNER]: 0.8,
+  [COMPLEXITY_LEVELS.INTERMEDIATE]: 0.6,
+  [COMPLEXITY_LEVELS.ADVANCED]: 0.4,
+  [COMPLEXITY_LEVELS.EXPERT]: 0.2,
+} as const;
+
+// Minimum word counts for truncation detection
+export const LEVEL_MIN_WORDS = {
+  [COMPLEXITY_LEVELS.BEGINNER]: 100,
+  [COMPLEXITY_LEVELS.INTERMEDIATE]: 200,
+  [COMPLEXITY_LEVELS.ADVANCED]: 350,
+  [COMPLEXITY_LEVELS.EXPERT]: 500,
+} as const;
+
 // Groq API configuration (PRIMARY PROVIDER)
 export const GROQ_CONFIG = {
   MODEL: "openai/gpt-oss-20b",    // Meta Llama 3.1 70B - Fast and reliable
-  TEMPERATURE: 0.6,               // Balanced creativity and accuracy
-  MAX_TOKENS: 800,
+  TEMPERATURE: 0.6,               // Default fallback; use LEVEL_TEMPERATURES per-level
+  MAX_TOKENS: 800,                // Default fallback; use LEVEL_MAX_TOKENS per-level
 } as const;
 
 // Gemini API configuration (FALLBACK PROVIDER)
@@ -50,9 +74,9 @@ export const GEMINI_CONFIG = {
     [COMPLEXITY_LEVELS.BEGINNER]: 0.8,
     [COMPLEXITY_LEVELS.INTERMEDIATE]: 0.6,
     [COMPLEXITY_LEVELS.ADVANCED]: 0.4,
-    [COMPLEXITY_LEVELS.EXPERT]: 0.3,
+    [COMPLEXITY_LEVELS.EXPERT]: 0.2,
   },
-  MAX_TOKENS: 800,
+  MAX_TOKENS: 800,                // Default fallback; use LEVEL_MAX_TOKENS per-level
   API_BASE: "https://generativelanguage.googleapis.com/v1beta/models",
 } as const;
 
@@ -128,3 +152,6 @@ export const LAYOUT = {
     large: 'max-w-7xl',
   },
 } as const;
+
+// Reading speed for reading-time estimate
+export const READING_SPEED_WPM = 200;

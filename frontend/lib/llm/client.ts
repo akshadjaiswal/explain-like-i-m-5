@@ -4,7 +4,7 @@
  */
 
 import { createExplanationPrompt } from "@/lib/ai/prompts";
-import { GEMINI_CONFIG, GROQ_CONFIG } from "@/lib/constants";
+import { GEMINI_CONFIG, GROQ_CONFIG, LEVEL_MAX_TOKENS, LEVEL_TEMPERATURES } from "@/lib/constants";
 import { ComplexityLevel } from "@/types";
 import {
   generateGroqExplanationStream,
@@ -171,8 +171,8 @@ export async function* generateExplanationStream(
 ): AsyncGenerator<string, void, unknown> {
   const { topic, level, temperature, maxTokens } = options;
   const prompt = createExplanationPrompt(topic, level);
-  const temp = temperature ?? GROQ_CONFIG.TEMPERATURE;
-  const tokens = maxTokens ?? GROQ_CONFIG.MAX_TOKENS;
+  const temp = temperature ?? LEVEL_TEMPERATURES[level];
+  const tokens = maxTokens ?? LEVEL_MAX_TOKENS[level];
 
   let lastError: Error | null = null;
 
@@ -280,8 +280,8 @@ export async function generateExplanation(
 ): Promise<string> {
   const { topic, level, temperature, maxTokens } = options;
   const prompt = createExplanationPrompt(topic, level);
-  const temp = temperature ?? GROQ_CONFIG.TEMPERATURE;
-  const tokens = maxTokens ?? GROQ_CONFIG.MAX_TOKENS;
+  const temp = temperature ?? LEVEL_TEMPERATURES[level];
+  const tokens = maxTokens ?? LEVEL_MAX_TOKENS[level];
 
   let lastError: Error | null = null;
 
