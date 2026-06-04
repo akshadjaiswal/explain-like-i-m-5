@@ -26,6 +26,7 @@ export interface Explanation {
   createdAt: Date;
   lastAccessed: Date;
   accessCount: number;
+  truncated?: boolean;
 }
 
 export interface ExplanationSet {
@@ -56,7 +57,7 @@ export interface StreamChunk {
   done: boolean;
 }
 
-export type ViewMode = "tabs" | "split" | "stack";
+export type ViewMode = "tabs" | "split" | "stack" | "compare";
 
 export interface UIPreferences {
   viewMode: ViewMode;
