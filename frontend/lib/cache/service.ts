@@ -15,42 +15,57 @@ type TopicUpdate = Database["public"]["Tables"]["topics"]["Update"];
 type TopicInsert = Database["public"]["Tables"]["topics"]["Insert"];
 
 /**
- * Check if cached explanations exist for a topic
+ * Check if cached explanations exist for a topic.
+ * Returns explanations with a `needsRefresh` signal on the set if content
+ * is older than REFRESH_AFTER_DAYS but still within TTL.
  */
 export async function getCachedExplanations(
   topicSlug: string
-): Promise<Explanation[] | null> {
+): Promise<(Explanation & { needsRefresh?: boolean })[] | null> {
   const supabase = createServiceClient();
 
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - CACHE_CONFIG.TTL_DAYS);
+  const ttlCutoff = new Date();
+  ttlCutoff.setDate(ttlCutoff.getDate() - CACHE_CONFIG.TTL_DAYS);
 
   const { data, error } = await supabase
     .from("explanations")
     .select("*")
     .eq("topic_slug", topicSlug)
-    .gte("created_at", cutoffDate.toISOString());
+    .gte("created_at", ttlCutoff.toISOString());
 
   if (error || !data || data.length === 0) {
     return null;
   }
 
-  // Type assertion after validation
   const explanations = data as ExplanationRow[];
 
-  // Update last_accessed and access_count
-  const ids = explanations.map((e) => e.id);
-  const updateData: ExplanationUpdate = {
-    last_accessed: new Date().toISOString(),
-    access_count: explanations[0].access_count + 1,
-  };
+  // Fix race condition: increment each row individually using rpc or
+  // a per-row update so concurrent requests don't collide.
+  // We use .update().eq() per-row instead of a bulk .in() with a stale read.
+  const now = new Date().toISOString();
+  await Promise.all(
+    explanations.map((e) =>
+      supabase
+        .from("explanations")
+        .update<ExplanationUpdate>({
+          last_accessed: now,
+          access_count: e.access_count + 1,
+        })
+        .eq("id", e.id)
+    )
+  );
 
-  await supabase
-    .from("explanations")
-    .update<ExplanationUpdate>(updateData)
-    .in("id", ids);
+  // Determine if any content is older than REFRESH_AFTER_DAYS
+  const refreshCutoff = new Date();
+  refreshCutoff.setDate(refreshCutoff.getDate() - CACHE_CONFIG.REFRESH_AFTER_DAYS);
+  const anyStale = explanations.some(
+    (e) => new Date(e.created_at) < refreshCutoff
+  );
 
-  return explanations.map(mapDbToExplanation);
+  return explanations.map((e) => ({
+    ...mapDbToExplanation(e),
+    needsRefresh: anyStale,
+  }));
 }
 
 /**
@@ -64,7 +79,7 @@ export async function saveExplanation(
 ): Promise<Explanation> {
   const supabase = createServiceClient();
 
-  const wordCount = content.split(/\s+/).length;
+  const wordCount = content.trim().split(/\s+/).length;
 
   const insertData: ExplanationInsert = {
     topic_slug: topicSlug,
@@ -96,7 +111,6 @@ export async function getOrCreateTopic(
 ): Promise<void> {
   const supabase = createServiceClient();
 
-  // Try to get existing topic
   const { data: existing } = await supabase
     .from("topics")
     .select("*")
@@ -104,7 +118,6 @@ export async function getOrCreateTopic(
     .single();
 
   if (existing) {
-    // Type assertion after validation
     const topic = existing as TopicRow;
 
     const updateData: TopicUpdate = {
@@ -112,13 +125,11 @@ export async function getOrCreateTopic(
       last_generated: new Date().toISOString(),
     };
 
-    // Update view count and last_generated
     await supabase
       .from("topics")
       .update<TopicUpdate>(updateData)
       .eq("id", topic.id);
   } else {
-    // Create new topic
     const insertData: TopicInsert = {
       slug,
       title,

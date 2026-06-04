@@ -12,8 +12,25 @@ import {
   getOrCreateTopic,
 } from "@/lib/cache/service";
 import { createSlug, slugToTitle } from "@/lib/utils/slugify";
-import { COMPLEXITY_LEVELS } from "@/lib/constants";
+import { COMPLEXITY_LEVELS, LEVEL_MIN_WORDS } from "@/lib/constants";
 import { ComplexityLevel, Explanation } from "@/types";
+
+const GENERATION_TIMEOUT_MS = 45000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Generation timed out after ${ms / 1000}s (${label})`)), ms)
+    ),
+  ]);
+}
+
+function isLikelyTruncated(content: string, level: ComplexityLevel): boolean {
+  const wordCount = content.trim().split(/\s+/).length;
+  const endsCleanly = /[.!?]\s*$/.test(content.trim());
+  return wordCount < LEVEL_MIN_WORDS[level] || !endsCleanly;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,6 +58,7 @@ export async function POST(request: NextRequest) {
     // Check cache first
     const cached = await getCachedExplanations(topicSlug);
     const cachedByLevel = new Map<ComplexityLevel, Explanation>();
+    const needsRefresh = cached?.some((item) => (item as Explanation & { needsRefresh?: boolean }).needsRefresh) ?? false;
     cached?.forEach((item) => cachedByLevel.set(item.complexityLevel, item));
 
     // Create or update topic
@@ -66,21 +84,37 @@ export async function POST(request: NextRequest) {
       const generationPromises = levelsToGenerate.map(async (level) => {
         try {
           console.log(`🔄 Generating ${level} level...`);
-          const content = await generateExplanationComplete({
-            topic: topicTitle,
-            level,
-          });
 
-          // Save to cache
-          const explanation = await saveExplanation(
-            topicSlug,
-            topicTitle,
-            level,
-            content
+          const content = await withTimeout(
+            generateExplanationComplete({ topic: topicTitle, level }),
+            GENERATION_TIMEOUT_MS,
+            level
           );
 
+          const truncated = isLikelyTruncated(content, level);
+
+          if (truncated) {
+            console.warn(`⚠️ ${level} explanation appears truncated (${content.trim().split(/\s+/).length} words). Skipping cache.`);
+            // Return without caching — still send to user with truncated flag
+            return {
+              id: `temp-${level}-${Date.now()}`,
+              topicSlug,
+              topicTitle,
+              complexityLevel: level,
+              content,
+              wordCount: content.trim().split(/\s+/).length,
+              createdAt: new Date(),
+              lastAccessed: new Date(),
+              accessCount: 0,
+              truncated: true,
+            } satisfies Explanation;
+          }
+
+          // Save to cache only if not truncated
+          const explanation = await saveExplanation(topicSlug, topicTitle, level, content);
+
           console.log(`✅ ${level} level generated successfully`);
-          return explanation;
+          return { ...explanation, truncated: false };
         } catch (error) {
           console.error(`❌ Failed to generate ${level} level:`, error);
           throw new Error(
@@ -100,6 +134,32 @@ export async function POST(request: NextRequest) {
     const sortedResults = requestedLevels
       .map((level) => results.find((r) => r.complexityLevel === level))
       .filter((r): r is Explanation => r !== undefined);
+
+    // Fire-and-forget background refresh for stale cached content
+    if (needsRefresh && levelsToGenerate.length === 0) {
+      console.log("🔄 Background refresh triggered for stale content");
+      // Delete old cache entries and regenerate asynchronously (no await)
+      void (async () => {
+        try {
+          const supabase = (await import("@/lib/supabase/server")).createServiceClient();
+          await supabase.from("explanations").delete().eq("topic_slug", topicSlug);
+          await Promise.all(
+            requestedLevels.map((level) =>
+              generateExplanationComplete({ topic: topicTitle, level })
+                .then((content) => {
+                  if (!isLikelyTruncated(content, level)) {
+                    return saveExplanation(topicSlug, topicTitle, level, content);
+                  }
+                })
+                .catch((err) => console.error(`Background refresh failed for ${level}:`, err))
+            )
+          );
+          console.log("✅ Background refresh complete");
+        } catch (err) {
+          console.error("Background refresh error:", err);
+        }
+      })();
+    }
 
     return Response.json({
       topicSlug,
