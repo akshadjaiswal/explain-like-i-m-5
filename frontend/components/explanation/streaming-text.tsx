@@ -121,14 +121,9 @@ const markdownComponents: Components = {
     />
   ),
 
-  // Links - compact
-  a: ({ node, ...props }) => (
-    <a
-      className="text-primary hover:underline font-medium text-sm"
-      target="_blank"
-      rel="noopener noreferrer"
-      {...props}
-    />
+  // Links — render as styled text; AI explanations have no legitimate use for clickable external links
+  a: ({ children }) => (
+    <span className="text-primary font-medium">{children}</span>
   ),
 
   // Horizontal rule

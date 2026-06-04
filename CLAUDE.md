@@ -1,6 +1,6 @@
 # ExplainLevels - Progressive Complexity Explainer
 
-> **Purpose**: This file provides comprehensive context for AI assistants to quickly understand the ExplainLevels codebase without full scanning. Last updated: 2026-06-03
+> **Purpose**: This file provides comprehensive context for AI assistants to quickly understand the ExplainLevels codebase without full scanning. Last updated: 2026-06-05
 
 ---
 
@@ -34,7 +34,7 @@
 ## 🏗️ Tech Stack
 
 ### Frontend
-- **Framework**: Next.js 16 (App Router)
+- **Framework**: Next.js 16.2.7 (App Router)
 - **Language**: TypeScript 5
 - **UI**: React 19 + Tailwind CSS 4
 - **Components**: shadcn/ui (Tabs, Card, Badge, Input, Skeleton, Tooltip, ScrollArea)
@@ -518,6 +518,38 @@ CREATE INDEX idx_explanations_level ON explanations(complexity_level);
 
 ## 🔄 Recent Changes
 
+### 2026-06-05 (Security Audit Fixes)
+
+**BRANCH**: `fix/security-audit`
+
+Full application security audit identified 4 HIGH and 7 MEDIUM/LOW findings. All fixed below.
+
+#### Dependency CVEs (HIGH)
+- **Removed `axios`** (`package.json`): unused dependency with 22 active CVEs (prototype pollution, SSRF)
+- **Upgraded Next.js** `16.0.10` → `16.2.7`: fixes 25+ CVEs including middleware bypass (GHSA-267c), XSS (GHSA-ffhc), cache poisoning, HTTP request smuggling
+
+#### Security Headers (HIGH)
+- **`next.config.ts`**: Added `headers()` export applying to all routes — `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security` (2yr + preload), `Permissions-Policy` (camera/mic/geo denied), `Content-Security-Policy` (self + Supabase + Groq/Gemini origins)
+
+#### Input Validation & Injection Fixes (HIGH + MEDIUM)
+- **PostgREST injection** (`lib/cache/service.ts`): Replaced `.or()` template literal with `.ilike("title")` + strip PostgREST special chars from query
+- **Topic length limit** (`app/api/explain/route.ts`): 400 if `topic.length > 200`
+- **Levels whitelist** (`app/api/explain/route.ts`): Filter against `COMPLEXITY_LEVELS` values; invalid entries silently dropped; falls back to all 4 levels
+- **Trending limit cap** (`app/api/topics/trending/route.ts`): `Math.min(parsed, 50)` — prevents unbounded DB reads
+- **Server-derived slug** (`app/api/explain/retry/route.ts`): `topicSlug` now derived via `createSlug(topic)` server-side; caller-supplied value ignored
+
+#### Information Disclosure (MEDIUM)
+- **Generic 500 errors**: All catch blocks in 4 route files return `"An internal error occurred. Please try again."` — raw error messages no longer leak to client; errors logged server-side
+
+#### UI Security (MEDIUM + LOW)
+- **AI-generated links** (`components/explanation/streaming-text.tsx`): `<a>` rendered as non-clickable `<span>` — prevents phishing/malicious URLs from AI output
+- **Slug sanitization** (`app/explain/[slug]/page.tsx`): `slug.slice(0, 100).replace(/[^a-z0-9-]/gi, "")` applied before `slugToTitle` and all downstream usage in both `generateMetadata` and page body
+- **localStorage type validation** (`lib/hooks/use-recent-searches.ts`): Parsed entries filtered to `string` type + `length <= 200` + sliced to `MAX_RECENT` before use
+
+**Files modified**: `package.json`, `next.config.ts`, `lib/cache/service.ts`, `app/api/explain/route.ts`, `app/api/explain/retry/route.ts`, `app/api/topics/trending/route.ts`, `app/api/topics/search/route.ts`, `components/explanation/streaming-text.tsx`, `app/explain/[slug]/page.tsx`, `lib/hooks/use-recent-searches.ts`
+
+---
+
 ### 2026-06-03 (Quality, Reliability & UX Overhaul)
 
 **BRANCH**: `feature/quality-reliability-ux-improvements`
@@ -849,11 +881,19 @@ CREATE INDEX idx_explanations_level ON explanations(complexity_level);
 - Leverage TanStack Query's smart caching
 
 ### Security Notes
-- Never expose Gemini API key client-side
+- Never expose Gemini/Groq API keys client-side
 - Validate all user inputs server-side
-- Sanitize topic inputs before queries
+- Topic input: max 200 chars enforced in `app/api/explain/route.ts`
+- `levels` param: whitelist-validated against `COMPLEXITY_LEVELS` values
+- `limit` param in trending: capped at 50 (`app/api/topics/trending/route.ts`)
+- Search query: PostgREST special chars stripped before `.ilike()` (`lib/cache/service.ts`)
+- `topicSlug` in retry route: always derived server-side from `topic`, never trusted from caller
+- Slug in page route: sanitized with `/[^a-z0-9-]/gi` + 100-char limit (`app/explain/[slug]/page.tsx`)
+- All 500 error responses return generic message — internal errors logged server-side only
+- Security headers set globally via `next.config.ts`: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy
+- AI-generated links rendered as non-clickable `<span>` in `streaming-text.tsx`
+- localStorage entries type-validated on read (`lib/hooks/use-recent-searches.ts`)
 - Use Supabase RLS for data protection
-- Rate limit API routes if needed
 
 ### Code Patterns
 - **Components**: Use client components ("use client") for interactivity

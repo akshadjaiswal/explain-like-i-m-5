@@ -20,7 +20,8 @@ interface ExplainPageProps {
 
 export async function generateMetadata({ params }: ExplainPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const title = slugToTitle(slug);
+  const safeSlug = slug.slice(0, 100).replace(/[^a-z0-9-]/gi, "");
+  const title = slugToTitle(safeSlug);
 
   return {
     title: `${title} Explained | ExplainLevels`,
@@ -30,10 +31,11 @@ export async function generateMetadata({ params }: ExplainPageProps): Promise<Me
 
 export default async function ExplainPage({ params }: ExplainPageProps) {
   const { slug } = await params;
-  const topicTitle = slugToTitle(slug);
+  const safeSlug = slug.slice(0, 100).replace(/[^a-z0-9-]/gi, "");
+  const topicTitle = slugToTitle(safeSlug);
 
   // Try to get cached explanations
-  const cached = await getCachedExplanations(slug);
+  const cached = await getCachedExplanations(safeSlug);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -45,7 +47,7 @@ export default async function ExplainPage({ params }: ExplainPageProps) {
           <Breadcrumbs
             items={[
               { label: 'Home', href: '/' },
-              { label: topicTitle, href: `/explain/${slug}` }
+              { label: topicTitle, href: `/explain/${safeSlug}` }
             ]}
           />
 
@@ -60,15 +62,15 @@ export default async function ExplainPage({ params }: ExplainPageProps) {
                   Explained at four progressive complexity levels
                 </p>
               </div>
-              <ShareButton slug={slug} title={topicTitle} />
+              <ShareButton slug={safeSlug} title={topicTitle} />
             </div>
           </div>
 
           {/* Explanation Viewer */}
-          <ExplanationViewer slug={slug} topicTitle={topicTitle} cached={cached} />
+          <ExplanationViewer slug={safeSlug} topicTitle={topicTitle} cached={cached} />
 
           {/* Related Topics */}
-          <RelatedTopics currentSlug={slug} />
+          <RelatedTopics currentSlug={safeSlug} />
         </div>
       </main>
 

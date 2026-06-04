@@ -10,19 +10,19 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const limitParam = searchParams.get("limit");
-    const limit = limitParam
-      ? parseInt(limitParam, 10)
-      : UI_CONFIG.TRENDING_TOPICS_LIMIT;
+    const parsed = parseInt(limitParam ?? "", 10);
+    const limit =
+      Number.isFinite(parsed) && parsed > 0
+        ? Math.min(parsed, 50)
+        : UI_CONFIG.TRENDING_TOPICS_LIMIT;
 
     const topics = await getTrendingTopics(limit);
 
     return Response.json({ topics });
   } catch (error) {
-    console.error("Trending topics error:", error);
+    console.error("[topics/trending] error:", error);
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to fetch trending topics",
-      },
+      { error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }

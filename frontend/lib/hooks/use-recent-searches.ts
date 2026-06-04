@@ -20,7 +20,10 @@ export function useRecentSearches() {
       try {
         const parsed = JSON.parse(stored)
         if (Array.isArray(parsed)) {
-          setRecent(parsed)
+          const safe = parsed
+            .filter((item): item is string => typeof item === 'string' && item.length <= 200)
+            .slice(0, MAX_RECENT)
+          setRecent(safe)
         }
       } catch (error) {
         console.error('Failed to parse recent searches:', error)
