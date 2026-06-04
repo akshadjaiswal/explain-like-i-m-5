@@ -6,24 +6,18 @@
 import { NextRequest } from "next/server";
 import { generateExplanationComplete } from "@/lib/llm/client";
 import { saveExplanation, getOrCreateTopic } from "@/lib/cache/service";
+import { createSlug } from "@/lib/utils/slugify";
 import { ComplexityLevel } from "@/types";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { topic, topicSlug, level } = body;
+    const { topic, level } = body;
 
     // Validation
     if (!topic || typeof topic !== "string") {
       return Response.json(
         { error: "Topic is required and must be a string" },
-        { status: 400 }
-      );
-    }
-
-    if (!topicSlug || typeof topicSlug !== "string") {
-      return Response.json(
-        { error: "Topic slug is required and must be a string" },
         { status: 400 }
       );
     }
@@ -43,6 +37,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Derive slug server-side — never trust caller-supplied slug
+    const topicSlug = createSlug(topic);
 
     console.log(`🔄 Retrying single level: ${level} for topic: ${topic}`);
 
@@ -80,12 +77,9 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error("Retry API error:", error);
+    console.error("[explain/retry] error:", error);
     return Response.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : "Failed to retry explanation",
-      },
+      { success: false, error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }

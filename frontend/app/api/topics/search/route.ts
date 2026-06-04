@@ -18,11 +18,9 @@ export async function GET(request: NextRequest) {
 
     return Response.json({ topics });
   } catch (error) {
-    console.error("Search topics error:", error);
+    console.error("[topics/search] error:", error);
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to search topics",
-      },
+      { error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }

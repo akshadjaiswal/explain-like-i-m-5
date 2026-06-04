@@ -167,10 +167,11 @@ export async function getTrendingTopics(limit: number = 12) {
 export async function searchTopics(query: string, limit: number = 5) {
   const supabase = createServiceClient();
 
+  const safe = query.replace(/[%_\\()',]/g, "");
   const { data, error } = await supabase
     .from("topics")
     .select("*")
-    .or(`title.ilike.%${query}%,slug.ilike.%${query}%`)
+    .ilike("title", `%${safe}%`)
     .order("view_count", { ascending: false })
     .limit(limit);
 

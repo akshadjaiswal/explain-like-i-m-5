@@ -44,16 +44,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (topic.length > 200) {
+      return Response.json(
+        { error: "Topic must be 200 characters or fewer" },
+        { status: 400 }
+      );
+    }
+
     const topicSlug = createSlug(topic);
     const topicTitle = slugToTitle(topicSlug);
 
-    // Default to all levels if not specified
-    const requestedLevels: ComplexityLevel[] = levels || [
-      COMPLEXITY_LEVELS.BEGINNER,
-      COMPLEXITY_LEVELS.INTERMEDIATE,
-      COMPLEXITY_LEVELS.ADVANCED,
-      COMPLEXITY_LEVELS.EXPERT,
-    ];
+    // Whitelist-validate levels; fall back to all 4 if none valid
+    const VALID_LEVELS = new Set(Object.values(COMPLEXITY_LEVELS));
+    const filteredLevels = Array.isArray(levels)
+      ? (levels as unknown[])
+          .filter((l): l is ComplexityLevel =>
+            typeof l === "string" && VALID_LEVELS.has(l as ComplexityLevel)
+          )
+          .slice(0, 4)
+      : [];
+    const requestedLevels: ComplexityLevel[] =
+      filteredLevels.length > 0
+        ? filteredLevels
+        : [
+            COMPLEXITY_LEVELS.BEGINNER,
+            COMPLEXITY_LEVELS.INTERMEDIATE,
+            COMPLEXITY_LEVELS.ADVANCED,
+            COMPLEXITY_LEVELS.EXPERT,
+          ];
 
     // Check cache first
     const cached = await getCachedExplanations(topicSlug);
@@ -169,11 +187,9 @@ export async function POST(request: NextRequest) {
       generatedCount: levelsToGenerate.length,
     });
   } catch (error) {
-    console.error("API error:", error);
+    console.error("[explain POST] error:", error);
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to process request",
-      },
+      { error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }
@@ -209,11 +225,9 @@ export async function GET(request: NextRequest) {
       cached: true,
     });
   } catch (error) {
-    console.error("API error:", error);
+    console.error("[explain GET] error:", error);
     return Response.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to fetch explanations",
-      },
+      { error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }
