@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 
 import { QueryProvider } from "@/lib/providers/query-provider";
 import { Toaster } from "sonner";
+import { FreebaseWidget } from "@/components/freebase-widget";
 
 export default function RootLayout({
   children,
@@ -49,6 +50,7 @@ export default function RootLayout({
           expand={false}
           duration={4000}
         />
+        <FreebaseWidget />
       </body>
     </html>
   );
