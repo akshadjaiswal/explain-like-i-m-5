@@ -63,3 +63,9 @@ export interface UIPreferences {
   viewMode: ViewMode;
   theme: "light" | "dark" | "system";
 }
+
+declare global {
+  interface Window {
+    Freebase?: ((...args: unknown[]) => void) & { q?: unknown[][] };
+  }
+}
