@@ -3,6 +3,11 @@
  * Mobile-optimized with responsive layout
  */
 
+/**
+ * Application header with navigation and search
+ * Mobile-optimized with responsive layout
+ */
+
 "use client";
 
 import Link from "next/link";

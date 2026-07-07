@@ -1,3 +1,5 @@
+"use client";
+
 import { Linkedin } from "lucide-react";
 
 /**
@@ -5,14 +7,26 @@ import { Linkedin } from "lucide-react";
  */
 
 export function Footer() {
+  const openRoadmap = () => {
+    window.Freebase?.("open", "roadmap");
+  };
+
   return (
     <footer className="border-t bg-background">
       <div className="container mx-auto py-6 px-4">
         <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-start">
-          {/* Left side - Copyright */}
-          <p className="text-xs text-muted-foreground text-center md:text-left">
-            © {new Date().getFullYear()} ExplainLevels. All rights reserved.
-          </p>
+          {/* Left side - Copyright + Roadmap */}
+          <div className="flex flex-col items-center gap-1.5 md:items-start">
+            <p className="text-xs text-muted-foreground">
+              © {new Date().getFullYear()} ExplainLevels. All rights reserved.
+            </p>
+            <button
+              onClick={openRoadmap}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+            >
+              Roadmap
+            </button>
+          </div>
           
           {/* Right side - Credits and social links */}
           <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground md:items-end">
